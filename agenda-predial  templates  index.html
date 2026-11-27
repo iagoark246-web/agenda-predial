@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ empresa_nome }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-28">
+
+    <!-- TOPO COMPACTO -->
+    <header class="bg-slate-900/95 backdrop-blur border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <h1 class="text-base font-bold text-white">{{ empresa_nome }}</h1>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="forcarAlertas()" class="text-xs bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-lg font-medium">
+                    📲 Resumo WhatsApp
+                </button>
+                <a href="/logout" class="text-xs text-slate-400 hover:text-white px-2 py-1">Sair</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 pt-4 space-y-5">
+
+        <!-- CENTRAL DE VOZ ULTRA-RÁPIDA -->
+        <section class="bg-slate-900 border border-emerald-500/40 rounded-2xl p-4 shadow-xl space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Assistente por Voz (Agendar, Consultar ou Dar Baixa)</span>
+                <span id="status-ia" class="text-xs text-slate-400">Pronto</span>
+            </div>
+
+            <!-- Botão Grande para Celular -->
+            <button id="btn-gravar" onclick="alternarGravacao()"
+                class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold text-base flex items-center justify-center gap-3 shadow-lg shadow-emerald-950 transition">
+                <span id="icone-mic" class="text-xl">🎤</span>
+                <span id="texto-mic">Tocar e Falar Agora</span>
+            </button>
+
+            <!-- Campo rápido alternativo -->
+            <div class="flex gap-2">
+                <input type="text" id="input-comando"
+                    placeholder="Ou digite rápido: 'Férias João dia 10' ou 'Quem tá sem cobertura?'"
+                    class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    onkeydown="if(event.key==='Enter') enviarTextoIA()">
+                <button onclick="enviarTextoIA()" class="bg-slate-800 hover:bg-slate-700 px-4 py-2.5 rounded-xl text-sm font-semibold">
+                    Ir
+                </button>
+            </div>
+
+            <!-- Resposta da IA -->
+            <div id="feedback-ia" class="hidden text-sm p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 leading-relaxed"></div>
+
+            <!-- Chips de Atalhos Rápidos -->
+            <div class="flex gap-1.5 overflow-x-auto pb-1 text-[11px] text-slate-400">
+                <button onclick="usarAtalho('O que temos agendado para esta semana?')" class="bg-slate-950 hover:bg-slate-800 border border-slate-800 px-2.5 py-1 rounded-lg whitespace-nowrap">
+                    ⚡ Resumo da semana
+                </button>
+                <button onclick="usarAtalho('Quais férias ou folgas estão sem cobertura definida?')" class="bg-slate-950 hover:bg-slate-800 border border-slate-800 px-2.5 py-1 rounded-lg whitespace-nowrap">
+                    ⚠️ Ver sem cobertura
+                </button>
+                <button onclick="usarAtalho('Quais entregas de uniformes e produtos estão pendentes?')" class="bg-slate-950 hover:bg-slate-800 border border-slate-800 px-2.5 py-1 rounded-lg whitespace-nowrap">
+                    🧴 Ver insumos pendentes
+                </button>
+            </div>
+        </section>
+
+        <!-- BARRA DE FILTROS -->
+        <section class="space-y-2.5">
+            <div class="flex gap-2 overflow-x-auto pb-1 text-xs font-semibold">
+                <a href="/?filtro=TODOS" class="px-3.5 py-2 rounded-xl whitespace-nowrap border {{ 'bg-emerald-600 border-emerald-500 text-white' if filtro == 'TODOS' else 'bg-slate-900 border-slate-800 text-slate-300' }}">
+                    📌 Tudo Pendente
+                </a>
+                {% if sem_cobertura_count > 0 %}
+                <a href="/?filtro=SEM_COBERTURA" class="px-3.5 py-2 rounded-xl whitespace-nowrap border {{ 'bg-red-600 border-red-500 text-white' if filtro == 'SEM_COBERTURA' else 'bg-red-950/60 border-red-500/40 text-red-300' }}">
+                    ⚠️ Sem Cobertura ({{ sem_cobertura_count }})
+                </a>
+                {% endif %}
+                <a href="/?filtro=FERIAS" class="px-3.5 py-2 rounded-xl whitespace-nowrap border {{ 'bg-emerald-600 border-emerald-500 text-white' if filtro == 'FERIAS' else 'bg-slate-900 border-slate-800 text-slate-300' }}">
+                    🏖️ Férias
+                </a>
+                <a href="/?filtro=FOLGA" class="px-3.5 py-2 rounded-xl whitespace-nowrap border {{ 'bg-emerald-600 border-emerald-500 text-white' if filtro == 'FOLGA' else 'bg-slate-900 border-slate-800 text-slate-300' }}">
+                    🛌 Folgas
+                </a>
+                <a href="/?filtro=UNIFORME" class="px-3.5 py-2 rounded-xl whitespace-nowrap border {{ 'bg-emerald-600 border-emerald-500 text-white' if filtro == 'UNIFORME' else 'bg-slate-900 border-slate-800 text-slate-300' }}">
+                    👕 Uniformes
+                </a>
+                <a href="/?filtro=PRODUTOS" class="px-3.5 py-2 rounded-xl whitespace-nowrap border {{ 'bg-emerald-600 border-emerald-500 text-white' if filtro == 'PRODUTOS' else 'bg-slate-900 border-slate-800 text-slate-300' }}">
+                    🧴 Produtos
+                </a>
+                <a href="/?filtro=QUARTEIRIZADA" class="px-3.5 py-2 rounded-xl whitespace-nowrap border {{ 'bg-emerald-600 border-emerald-500 text-white' if filtro == 'QUARTEIRIZADA' else 'bg-slate-900 border-slate-800 text-slate-300' }}">
+                    🤝 Quarteirizadas
+                </a>
+                <a href="/?filtro=CONCLUIDOS" class="px-3.5 py-2 rounded-xl whitespace-nowrap border {{ 'bg-emerald-600 border-emerald-500 text-white' if filtro == 'CONCLUIDOS' else 'bg-slate-900 border-slate-800 text-slate-300' }}">
+                    ✅ Concluídos
+                </a>
+            </div>
+
+            <form method="get" action="/" class="flex gap-2">
+                <input type="hidden" name="filtro" value="{{ filtro }}">
+                <input type="text" name="busca" value="{{ busca }}" placeholder="Filtrar rápido por posto ou nome..."
+                    class="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-emerald-500">
+                {% if busca %}
+                <a href="/?filtro={{ filtro }}" class="bg-slate-800 px-3 py-2 rounded-xl text-xs text-slate-300">Limpar</a>
+                {% endif %}
+            </form>
+        </section>
+
+        <!-- CARDS DE AGENDAMENTOS -->
+        <section class="space-y-3">
+            {% if not eventos %}
+            <div class="text-center py-10 bg-slate-900/40 border border-slate-800/80 rounded-2xl text-slate-400 text-sm">
+                Tudo limpo por aqui! Toque no botão verde acima para falar um novo agendamento.
+            </div>
+            {% endif %}
+
+            {% for ev in eventos %}
+            {% set atrasado = (ev.status == 'PENDENTE' and ev.data_inicio < hoje) %}
+            {% set sem_cobertura = (ev.categoria in ['FERIAS', 'FOLGA'] and not ev.cobertura_nome) %}
+            <div class="bg-slate-900 border {{ 'border-red-500/60' if atrasado or sem_cobertura else 'border-slate-800' }} rounded-2xl p-4 space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-emerald-400">
+                                {{ ev.categoria }}
+                            </span>
+                            <span class="text-xs font-bold {{ 'text-red-400' if atrasado else 'text-amber-300' }}">
+                                📅 {{ ev.data_inicio }}{% if ev.data_fim %} → {{ ev.data_fim }}{% endif %}
+                            </span>
+                            {% if ev.posto_nome %}
+                            <span class="text-xs bg-blue-500/15 text-blue-300 px-2 py-0.5 rounded font-medium">
+                                🏢 {{ ev.posto_nome }}
+                            </span>
+                            {% endif %}
+                        </div>
+                        <h3 class="font-bold text-base text-white">{{ ev.titulo }}</h3>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <!-- Compartilhar no WhatsApp com 1 toque -->
+                        {% set msg_zap = "*[" ~ ev.categoria ~ "]* " ~ ev.titulo ~ " | Posto: " ~ (ev.posto_nome or "N/I") ~ " | Data: " ~ ev.data_inicio ~ (" | Cobertura: " ~ ev.cobertura_nome if ev.cobertura_nome else "") %}
+                        <a href="https://wa.me/?text={{ msg_zap | urlencode }}" target="_blank" title="Encaminhar no WhatsApp"
+                           class="bg-slate-800 hover:bg-emerald-700 text-emerald-400 hover:text-white px-2.5 py-2 rounded-xl text-xs transition">
+                            📲
+                        </a>
+                        {% if ev.status == 'PENDENTE' %}
+                        <form method="post" action="/evento/{{ ev.id }}/concluir">
+                            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl text-xs font-bold">
+                                ✓ Feito
+                            </button>
+                        </form>
+                        {% endif %}
+                        <form method="post" action="/evento/{{ ev.id }}/excluir" onsubmit="return confirm('Apagar?')">
+                            <button type="submit" class="bg-slate-800 hover:bg-red-600 text-slate-400 hover:text-white px-2.5 py-2 rounded-xl text-xs">
+                                ✕
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Informações operacionais -->
+                <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
+                    {% if ev.funcionario_nome %}
+                    <span>👤 <strong>Titular:</strong> {{ ev.funcionario_nome }}</span>
+                    {% endif %}
+                    {% if ev.cobertura_nome %}
+                    <span class="text-emerald-400">🔄 <strong>Cobertura:</strong> {{ ev.cobertura_nome }}</span>
+                    {% endif %}
+                    {% if ev.empresa_terceira %}
+                    <span class="text-purple-300">🤝 <strong>Empresa:</strong> {{ ev.empresa_terceira }}</span>
+                    {% endif %}
+                </div>
+
+                <!-- Resolução rápida de cobertura em 1 clique -->
+                {% if sem_cobertura and ev.status == 'PENDENTE' %}
+                <form method="post" action="/evento/{{ ev.id }}/definir-cobertura" class="flex gap-2 bg-red-950/40 border border-red-500/30 p-2 rounded-xl">
+                    <input type="text" name="cobertura_nome" list="lista-funcs" required placeholder="⚠️ Sem cobertura! Digite ou escolha quem vai cobrir..."
+                        class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white">
+                    <button type="submit" class="bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded-lg text-xs font-bold text-white shrink-0">
+                        Salvar Cobertura
+                    </button>
+                </form>
+                {% endif %}
+
+                {% if ev.detalhes %}
+                <p class="text-xs text-slate-400 bg-slate-950/70 px-3 py-2 rounded-xl">{{ ev.detalhes }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </section>
+
+        <!-- CADASTROS RECOLHÍVEIS (Para não poluir a tela) -->
+        <details class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <summary class="text-xs font-bold text-slate-300 cursor-pointer select-none">
+                ⚙️ Cadastros Rápidos (Postos, Funcionários/Tamanhos e Agendamento Manual)
+            </summary>
+
+            <div class="grid md:grid-cols-2 gap-4 pt-4">
+                <form method="post" action="/funcionario/novo" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                    <h3 class="font-bold text-xs text-purple-400">👤 Cadastrar Funcionário & Medidas</h3>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" name="nome" required placeholder="Nome completo" class="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs">
+                        <input type="text" name="posto_nome" list="lista-postos" placeholder="Posto fixo" class="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs">
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <input type="text" name="tam_uniforme" placeholder="Uniforme (P/M/G)" class="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs">
+                        <input type="text" name="tam_calcado" placeholder="Calçado (Ex: 40)" class="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs">
+                        <button type="submit" class="bg-purple-600 hover:bg-purple-500 rounded-lg text-xs font-bold">Salvar</button>
+                    </div>
+                </form>
+
+                <form method="post" action="/evento/novo" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                    <h3 class="font-bold text-xs text-emerald-400">+ Lançamento Manual</h3>
+                    <div class="grid grid-cols-2 gap-2">
+                        <select name="categoria" class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-2 text-xs">
+                            <option value="FERIAS">Férias</option>
+                            <option value="FOLGA">Folga</option>
+                            <option value="COBERTURA">Cobertura</option>
+                            <option value="UNIFORME">Uniforme</option>
+                            <option value="PRODUTOS">Produtos</option>
+                            <option value="QUARTEIRIZADA">Quarteirizada</option>
+                            <option value="GERAL">Geral</option>
+                        </select>
+                        <input type="text" name="posto_nome" list="lista-postos" placeholder="Posto" class="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs">
+                    </div>
+                    <input type="text" name="titulo" required placeholder="Título" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" name="funcionario_nome" list="lista-funcs" placeholder="Funcionário" class="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs">
+                        <input type="text" name="cobertura_nome" list="lista-funcs" placeholder="Cobertura" class="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="date" name="data_inicio" required value="{{ hoje }}" class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs">
+                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 rounded-lg text-xs font-bold">Adicionar</button>
+                    </div>
+                </form>
+            </div>
+        </details>
+    </main>
+
+    <datalist id="lista-postos">{% for p in postos %}<option value="{{ p.nome }}">{% endfor %}</datalist>
+    <datalist id="lista-funcs">{% for f in funcionarios %}<option value="{{ f.nome }}">{% endfor %}</datalist>
+
+    <script>
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let gravando = false;
+
+        function mostrarFeedback(msg, erro = false) {
+            const box = document.getElementById("feedback-ia");
+            box.textContent = msg;
+            box.classList.remove("hidden", "bg-emerald-500/10", "text-emerald-200", "bg-red-500/10", "text-red-300");
+            box.classList.add(erro ? "bg-red-500/10" : "bg-emerald-500/10", erro ? "text-red-300" : "text-emerald-200");
+        }
+
+        function usarAtalho(texto) {
+            document.getElementById("input-comando").value = texto;
+            enviarTextoIA();
+        }
+
+        async function enviarTextoIA() {
+            const input = document.getElementById("input-comando");
+            const texto = input.value.trim();
+            if (!texto) return;
+
+            document.getElementById("status-ia").textContent = "Pensando...";
+            try {
+                const res = await fetch("/api/comando-texto", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ texto })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    mostrarFeedback(data.mensagem);
+                    input.value = "";
+                    if (data.recarregar) setTimeout(() => location.reload(), 1300);
+                } else {
+                    mostrarFeedback("❌ " + data.erro, true);
+                }
+            } catch (e) {
+                mostrarFeedback("❌ Erro de conexão.", true);
+            }
+            document.getElementById("status-ia").textContent = "Pronto";
+        }
+
+        async function alternarGravacao() {
+            const btn = document.getElementById("btn-gravar");
+            const txt = document.getElementById("texto-mic");
+            const icon = document.getElementById("icone-mic");
+
+            if (!gravando) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+
+                    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+                    mediaRecorder.onstop = async () => {
+                        stream.getTracks().forEach(t => t.stop());
+                        const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+                        const formData = new FormData();
+                        formData.append("audio", blob, "voz.webm");
+
+                        document.getElementById("status-ia").textContent = "Processando voz...";
+                        const res = await fetch("/api/comando-audio", { method: "POST", body: formData });
+                        const data = await res.json();
+                        if (data.ok) {
+                            mostrarFeedback(data.mensagem);
+                            if (data.recarregar) setTimeout(() => location.reload(), 1400);
+                        } else {
+                            mostrarFeedback("❌ " + data.erro, true);
+                        }
+                        document.getElementById("status-ia").textContent = "Pronto";
+                    };
+
+                    mediaRecorder.start();
+                    gravando = true;
+                    btn.classList.replace("bg-emerald-600", "bg-red-600");
+                    btn.classList.replace("hover:bg-emerald-500", "hover:bg-red-500");
+                    icon.textContent = "⏹️";
+                    txt.textContent = "Toque para Enviar";
+                    document.getElementById("status-ia").textContent = "Ouvindo você...";
+                } catch (err) {
+                    mostrarFeedback("❌ Microfone bloqueado. Acesse pelo seu domínio com HTTPS.", true);
+                }
+            } else {
+                mediaRecorder.stop();
+                gravando = false;
+                btn.classList.replace("bg-red-600", "bg-emerald-600");
+                btn.classList.replace("hover:bg-red-500", "hover:bg-emerald-500");
+                icon.textContent = "🎤";
+                txt.textContent = "Tocar e Falar Agora";
+            }
+        }
+
+        async function forcarAlertas() {
+            const res = await fetch("/api/forcar-alertas", { method: "POST" });
+            const data = await res.json();
+            alert(data.mensagem || "Enviado!");
+        }
+    </script>
+</body>
+</html>
